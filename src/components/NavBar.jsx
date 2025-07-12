@@ -1,14 +1,33 @@
-import React from 'react';
-import { Link, NavLink } from 'react-router';
+
+import { Link, NavLink, useNavigate } from 'react-router';
+import UseAuth from '../Hooks/UseAuth';
+
 
 const NavBar = () => {
+
+  const {user,logoutUser}=UseAuth()
+  const navigate = useNavigate()
+
 
   const links = <>
 
     <li><NavLink to={`/`}>Home</NavLink></li>
     <li><NavLink to={`/allproduct`}>All Product</NavLink></li>
+    <li><NavLink to={`/addproduct`}>Add Product</NavLink></li>
   
   </>
+
+    const handleLogout = () => {
+    logoutUser()
+      .then(result => {
+        console.log(result);
+        navigate('/');
+        // toast.error("SignOut successfully");
+      })
+      .catch(error => {
+        console.log(error);
+      });
+  };
 
 
     return (
@@ -38,8 +57,10 @@ const NavBar = () => {
     </ul>
   </div>
   <div className="navbar-end">
-    <Link to={`/signup`} className='btn'>Signup</Link>
-    <Link to={`/login`} className='btn'>Login</Link>
+    {
+      user? <Link onClick={handleLogout} className='btn'>Logout</Link>:<div><Link to={`/signup`} className='btn'>Signup</Link>
+    <Link to={`/login`} className='btn'>Login</Link></div>
+    }
   </div>
 </div>
         </>

@@ -6,10 +6,16 @@ import {
   RouterProvider,
 } from "react-router";
 import { router } from './Router/Router';
+import AuthProvider from './Provider/AuthProvider';
+import { ToastContainer } from 'react-toastify';
 
 
 createRoot(document.getElementById('root')).render(
   <StrictMode>
-      <RouterProvider router={router} />
+     <AuthProvider>
+       <RouterProvider router={router} />
+       <ToastContainer />
+     </AuthProvider>
+        
   </StrictMode>,
 )
