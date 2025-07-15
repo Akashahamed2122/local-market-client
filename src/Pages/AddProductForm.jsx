@@ -2,8 +2,15 @@ import React, { useState } from "react";
 import { useForm, useFieldArray } from "react-hook-form";
 import DatePicker from "react-datepicker";
 import "react-datepicker/dist/react-datepicker.css";
+import UseAxiosSecure from "../Hooks/UseAxiosSecure";
+import { toast } from 'react-toastify';
+
 
 export default function AddProductForm() {
+
+  const axiosSecure= UseAxiosSecure()
+
+
   const {
     register,
     handleSubmit,
@@ -28,163 +35,198 @@ export default function AddProductForm() {
 
   const onSubmit = (data) => {
     console.log("Submitted data:", data);
+    axiosSecure.post(`/products`, data)
+      .then(res=>{
+        console.log(res)
+      })
+      .catch(error=>{
+        console.log(error)
+      })
+
+      if(data.insertedId){
+       toast.success('Product succesfully added')
+
+      }
+
   };
 
   return (
-    <div className="max-w-3xl mx-auto mt-10 p-6 bg-base-100 shadow-xl rounded-2xl">
-      <h2 className="text-2xl font-bold mb-6 text-center">🛒 Add Market Product</h2>
-      <form onSubmit={handleSubmit(onSubmit)} className="space-y-6">
-        {/* Vendor Info - read only */}
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-          <div>
-            <label className="label">📧 Vendor Email</label>
-            <input type="email" readOnly value="vendor@example.com" {...register('vendor')} className="input input-bordered w-full" />
+    <div className="relative max-w-3xl mx-auto mt-10 p-1 rounded-3xl overflow-hidden bg-gradient-to-tr from-green-300 via-blue-500 to-purple-600 shadow-xl">
+      <div className="relative z-10 bg-base-100/90 backdrop-blur-xl rounded-3xl p-8">
+        <h2 className="text-3xl font-bold mb-8 text-center text-transparent bg-clip-text bg-gradient-to-r from-purple-600 to-green-500">
+          🛒 Add Market Product
+        </h2>
+
+        <form onSubmit={handleSubmit(onSubmit)} className="space-y-6">
+
+          {/* Vendor Info */}
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div>
+              <label className="label">📧 Vendor Email</label>
+              <input
+                type="email"
+                readOnly
+                value="vendor@example.com"
+                {...register("vendor")}
+                className="input input-bordered w-full rounded-xl border-2 border-neutral/20 focus:ring-2 focus:ring-primary transition"
+              />
+            </div>
+            <div>
+              <label className="label">🧑‍🌾 Vendor Name</label>
+              <input
+                type="text"
+                readOnly
+                value="Mr. Farmer"
+                className="input input-bordered w-full rounded-xl border-2 border-neutral/20"
+              />
+            </div>
           </div>
+
+          {/* Market Info */}
           <div>
-            <label className="label">🧑‍🌾 Vendor Name</label>
-            <input type="text" readOnly value="Mr. Farmer" className="input input-bordered w-full" />
+            <label className="label">🏪 Market Name</label>
+            <input
+              {...register("marketName", { required: true })}
+              placeholder="e.g., Bogura Market"
+              className="input input-bordered w-full rounded-xl border-2 border-neutral/20 focus:ring-2 focus:ring-primary transition"
+            />
+            {errors.marketName && <p className="text-error text-sm">Market name is required</p>}
           </div>
-        </div>
 
-        {/* Market Info */}
-        <div>
-          <label className="label">🏪 Market Name</label>
-          <input
-            {...register("marketName", { required: true })}
-            className="input input-bordered w-full"
-            placeholder="e.g., Bogura Market"
-          />
-          {errors.marketName && <span className="text-error text-sm">Market name is required</span>}
-        </div>
+          <div>
+            <label className="label">📅 Date</label>
+            <DatePicker
+              selected={selectedDate}
+              onChange={(date) => {
+                setSelectedDate(date);
+                setValue("date", date);
+              }}
+              className="input input-bordered w-full rounded-xl border-2 border-neutral/20"
+            />
+          </div>
 
-        <div>
-          <label className="label">📅 Date</label>
-          <DatePicker
-            selected={selectedDate}
-            onChange={(date) => {
-              setSelectedDate(date);
-              setValue("date", date);
-            }}
-            className="input input-bordered w-full"
-          />
-        </div>
+          <div>
+            <label className="label">📝 Market Description</label>
+            <textarea
+              {...register("marketDescription", { required: true })}
+              placeholder="Where is it located, when established, etc."
+              className="textarea textarea-bordered w-full rounded-xl border-2 border-neutral/20"
+            />
+            {errors.marketDescription && (
+              <p className="text-error text-sm">Market description is required</p>
+            )}
+          </div>
 
-        <div>
-          <label className="label">📝 Market Description</label>
-          <textarea
-            {...register("marketDescription", { required: true })}
-            className="textarea textarea-bordered w-full"
-            placeholder="Where is it located, when established, etc."
-          />
-          {errors.marketDescription && (
-            <span className="text-error text-sm">Market description is required</span>
-          )}
-        </div>
+          {/* Item Info */}
+          <div>
+            <label className="label">🥦 Item Name</label>
+            <input
+              {...register("itemName", { required: true })}
+              placeholder="e.g., Onion"
+              className="input input-bordered w-full rounded-xl border-2 border-neutral/20 focus:ring-2 focus:ring-primary transition"
+            />
+            {errors.itemName && <p className="text-error text-sm">Item name is required</p>}
+          </div>
 
-        {/* Item Info */}
-        <div>
-          <label className="label">🥦 Item Name</label>
-          <input
-            {...register("itemName", { required: true })}
-            className="input input-bordered w-full"
-            placeholder="e.g., Onion"
-          />
-          {errors.itemName && <span className="text-error text-sm">Item name is required</span>}
-        </div>
+          <div>
+            <label className="label">📄 Status</label>
+            <input
+              {...register("status")}
+              readOnly
+              className="input input-bordered w-full bg-base-200 rounded-xl"
+            />
+          </div>
 
-        <div>
-          <label className="label">📄 Status</label>
-          <input
-            {...register("status")}
-            readOnly
-            className="input input-bordered w-full bg-base-200"
-          />
-        </div>
+          <div>
+            <label className="label">🖼️ Product Image</label>
+            <input
+              {...register("image")}
+              type="text"
+              placeholder="Image URL or upload below"
+              className="input input-bordered w-full rounded-xl"
+            />
+          </div>
 
-        <div>
-          <label className="label">🖼️ Product Image</label>
-          <input
-            {...register("image")}
-            type="text"
-            placeholder="Image URL or upload below"
-            className="input input-bordered w-full"
-          />
-        </div>
-
-        <div>
-          <input
-            type="file"
-            className="file-input file-input-bordered w-full"
-            onChange={(e) =>
-              setValue("image", URL.createObjectURL(e.target.files[0]))
-            }
-          />
-        </div>
-
-        <div>
-          <label className="label">💵 Price per Unit</label>
-          <input
-            {...register("pricePerUnit", { required: true })}
-            type="text"
-            placeholder="e.g., ৳30/kg"
-            className="input input-bordered w-full"
-          />
-        </div>
-
-        {/* Price & Date List */}
-        <div>
-          <label className="label">💵 Price & Date History</label>
-          <div className="space-y-3">
-            {fields.map((item, index) => (
-              <div key={item.id} className="flex gap-2">
-                <input
-                  type="date"
-                  {...register(`prices.${index}.date`)}
-                  className="input input-bordered w-1/2"
-                />
-                <input
-                  type="number"
-                  placeholder="Price"
-                  {...register(`prices.${index}.price`, { required: true })}
-                  className="input input-bordered w-1/2"
-                />
-                <button
-                  type="button"
-                  className="btn btn-error btn-sm"
-                  onClick={() => remove(index)}
-                >
-                  ✖
-                </button>
-              </div>
-            ))}
-            <button
-              type="button"
-              className="btn btn-outline btn-primary btn-sm mt-2"
-              onClick={() =>
-                append({ date: new Date().toISOString().split("T")[0], price: "" })
+          <div>
+            <input
+              type="file"
+              className="file-input file-input-bordered w-full rounded-xl"
+              onChange={(e) =>
+                setValue("image", URL.createObjectURL(e.target.files[0]))
               }
+            />
+          </div>
+
+          <div>
+            <label className="label">💵 Price per Unit</label>
+            <input
+              {...register("pricePerUnit", { required: true })}
+              type="text"
+              placeholder="e.g., ৳30/kg"
+              className="input input-bordered w-full rounded-xl border-2 border-neutral/20"
+            />
+          </div>
+
+          {/* Price & Date List */}
+          <div>
+            <label className="label">💵 Price & Date History</label>
+            <div className="space-y-3">
+              {fields.map((item, index) => (
+                <div key={item.id} className="flex gap-3 items-center">
+                  <input
+                    type="date"
+                    {...register(`prices.${index}.date`)}
+                    className="input input-bordered rounded-full px-4 w-1/2"
+                  />
+                  <input
+                    type="number"
+                    placeholder="Price"
+                    {...register(`prices.${index}.price`, { required: true })}
+                    className="input input-bordered rounded-full px-4 w-1/2"
+                  />
+                  <button
+                    type="button"
+                    className="btn btn-circle btn-error text-white"
+                    onClick={() => remove(index)}
+                  >
+                    ✖
+                  </button>
+                </div>
+              ))}
+              <button
+                type="button"
+                className="btn btn-outline btn-primary btn-sm mt-2 rounded-xl"
+                onClick={() =>
+                  append({
+                    date: new Date().toISOString().split("T")[0],
+                    price: "",
+                  })
+                }
+              >
+                ➕ Add Price
+              </button>
+            </div>
+          </div>
+
+          <div>
+            <label className="label">📝 Item Description</label>
+            <textarea
+              {...register("itemDescription")}
+              placeholder="Fresh, organic, etc."
+              className="textarea textarea-bordered w-full rounded-xl border-2 border-neutral/20"
+            />
+          </div>
+
+          <div className="text-center">
+            <button
+              type="submit"
+              className="btn bg-gradient-to-r from-green-400 via-blue-500 to-purple-600 text-white hover:scale-105 transition-all duration-200 w-full text-lg rounded-xl shadow-md"
             >
-              ➕ Add Price
+              ✅ Submit Product
             </button>
           </div>
-        </div>
-
-        {/* Item Notes */}
-        <div>
-          <label className="label">📝 Item Description</label>
-          <textarea
-            {...register("itemDescription")}
-            placeholder="Fresh, organic, etc."
-            className="textarea textarea-bordered w-full"
-          />
-        </div>
-
-        <div className="text-center">
-          <button type="submit" className="btn btn-success w-full text-lg">
-            ✅ Submit Product
-          </button>
-        </div>
-      </form>
+        </form>
+      </div>
     </div>
   );
 }

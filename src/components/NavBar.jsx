@@ -1,6 +1,7 @@
 
 import { Link, NavLink, useNavigate } from 'react-router';
 import UseAuth from '../Hooks/UseAuth';
+import { toast } from 'react-toastify';
 
 
 const NavBar = () => {
@@ -13,7 +14,10 @@ const NavBar = () => {
 
     <li><NavLink to={`/`}>Home</NavLink></li>
     <li><NavLink to={`/allproduct`}>All Product</NavLink></li>
-    <li><NavLink to={`/addproduct`}>Add Product</NavLink></li>
+    
+    {
+      user && <li><NavLink to={`/dashbord`}>Dash bord</NavLink></li>
+    }
   
   </>
 
@@ -22,7 +26,8 @@ const NavBar = () => {
       .then(result => {
         console.log(result);
         navigate('/');
-        // toast.error("SignOut successfully");
+        toast.error("SignOut successfully");
+        
       })
       .catch(error => {
         console.log(error);

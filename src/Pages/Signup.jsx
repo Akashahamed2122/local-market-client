@@ -1,13 +1,17 @@
 import React from 'react';
 import { useForm } from 'react-hook-form';
 import UseAuth from '../Hooks/UseAuth';
-
+import SocialLogin from './SocialLogin/SocialLogin';
+import { toast } from 'react-toastify';
+import { useNavigate, useLocation } from 'react-router';
+import UseAxios from '../Hooks/UseAxios';
 
 
 const Signup = () => {
-
-  const {createUser}=UseAuth()
-
+  const { createUser, updateUser } = UseAuth();
+  const navigate = useNavigate();
+  const location = useLocation(); // location object পাচ্ছি redirection এর জন্য
+  const axiosInstance = UseAxios()
 
   const {
     register,
@@ -15,31 +19,51 @@ const Signup = () => {
     formState: { errors },
   } = useForm();
 
-  const onSubmit = (data) => {
-    console.log("Signup Data:", data);
-    // এখানেই তুমি createUser বা API কল করতে পারো
-    createUser(data.email, data.password)
-      .then(res=>{
-        console.log(res)
-      })
-      .catch(error=>{
-        console.log(error)
-      })
-    
+  const onSubmit = async (data) => {
+    try {
+      console.log("Signup Data:", data);
+
+      const userInfo = {
+        email: data.email,
+        role: 'user', 
+        created_at: new Date().toISOString(),
+        last_login: new Date().toISOString()
+
+
+      }
+
+
+      const userRes = await axiosInstance.post('/users', userInfo)
+      console.log(userRes.data)
+
+
+
+
+
+      const userCredential = await createUser(data.email, data.password);
+      await updateUser({
+        displayName: data.name,
+        photoURL: data.photo,
+      });
+
+      toast.success("Signup successful!");
+      navigate(location?.state?.from?.pathname || '/'); // আগের পেজে ফিরে যাও
+    } catch (error) {
+      console.error("Signup Error:", error);
+      toast.error(error.message || "Signup failed");
+    }
   };
 
   return (
     <div className="card bg-base-100 w-full max-w-sm mx-auto shadow-2xl">
       <div className="card-body">
-
         <h2 className="text-2xl font-semibold text-center mb-4">Sign Up</h2>
+
         <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
 
           {/* Name */}
           <div>
-            <label className="label">
-              <span className="label-text">Name</span>
-            </label>
+            <label className="label"><span className="label-text">Name</span></label>
             <input
               type="text"
               {...register('name', { required: 'Name is required' })}
@@ -51,9 +75,7 @@ const Signup = () => {
 
           {/* Email */}
           <div>
-            <label className="label">
-              <span className="label-text">Email</span>
-            </label>
+            <label className="label"><span className="label-text">Email</span></label>
             <input
               type="email"
               {...register('email', {
@@ -71,9 +93,7 @@ const Signup = () => {
 
           {/* Photo URL */}
           <div>
-            <label className="label">
-              <span className="label-text">Photo URL</span>
-            </label>
+            <label className="label"><span className="label-text">Photo URL</span></label>
             <input
               type="text"
               {...register('photo', {
@@ -91,9 +111,7 @@ const Signup = () => {
 
           {/* Password */}
           <div>
-            <label className="label">
-              <span className="label-text">Password</span>
-            </label>
+            <label className="label"><span className="label-text">Password</span></label>
             <input
               type="password"
               {...register('password', {
@@ -115,6 +133,8 @@ const Signup = () => {
 
           <button type="submit" className="btn btn-primary w-full mt-2">Sign Up</button>
         </form>
+
+        <SocialLogin />
       </div>
     </div>
   );

@@ -1,21 +1,27 @@
-import { StrictMode } from 'react'
-import { createRoot } from 'react-dom/client'
-import './index.css'
+import { StrictMode } from "react";
+import { createRoot } from "react-dom/client";
+import "./index.css";
+import { RouterProvider } from "react-router";
+import { router } from "./Router/Router";
+import AuthProvider from "./Provider/AuthProvider";
+import { ToastContainer } from "react-toastify";
 import {
  
-  RouterProvider,
-} from "react-router";
-import { router } from './Router/Router';
-import AuthProvider from './Provider/AuthProvider';
-import { ToastContainer } from 'react-toastify';
+  QueryClient,
+  QueryClientProvider,
+} from "@tanstack/react-query";
 
+const queryClient = new QueryClient()
 
-createRoot(document.getElementById('root')).render(
+createRoot(document.getElementById("root")).render(
   <StrictMode>
-     <AuthProvider>
-       <RouterProvider router={router} />
-       <ToastContainer />
-     </AuthProvider>
-        
-  </StrictMode>,
-)
+   <div className="max-w-7xl mx-auto">
+     <QueryClientProvider client={queryClient}>
+      <AuthProvider>
+        <RouterProvider router={router} />
+        <ToastContainer />
+      </AuthProvider>
+    </QueryClientProvider>
+   </div>
+  </StrictMode>
+);
