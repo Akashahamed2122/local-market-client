@@ -44,26 +44,40 @@ const DashBord = () => {
           {/* Sidebar content here user */}
 
           <li>
-            <NavLink to={`viewprice`}>📊 View price trends</NavLink>
+            <NavLink to={`price-trend`}>📊 View price trends</NavLink>
           </li>
           <li>
-            <NavLink>🛠️ Manage watchlist</NavLink>
+            <NavLink to={`watchlist`}>🛠️ Manage watchlist</NavLink>
           </li>
+          
           <li>
-            <NavLink>🛒 My Order List</NavLink>
+            <NavLink to={`myorders`}>🛒 My Order List</NavLink>
           </li>
           <p>vendeor</p>
-           <li>
+          <li>
             <NavLink to={`addproduct`}> 📝 Add Product</NavLink>
           </li>
-           <li>
+          <li>
             <NavLink to={`myproduct`}> 📄 My Products</NavLink>
           </li>
-           <li>
-            <NavLink to={`myproduct`}> 📢 Add  Advertisement</NavLink>
+          <li>
+            <NavLink to={`advertisement`}> 📢 Add Advertisement</NavLink>
           </li>
-           <li>
-            <NavLink to={`myproduct`}> 📊 My Advertisements</NavLink>
+          <li>
+            <NavLink to={`myadvertisements`}> 📊 My Advertisements</NavLink>
+          </li>
+          <p>admin</p>
+          <li>
+            <NavLink to={`allusers`}> 👥 All users</NavLink>
+          </li>
+          <li>
+            <NavLink to={`allproduct`}> 📋 All product</NavLink>
+          </li>
+          <li>
+            <NavLink to={`alladvertisements`}> 📢 All Advertisement</NavLink>
+          </li>
+          <li>
+            <NavLink to={`all-orders`}> 🛒 All Order</NavLink>
           </li>
         </ul>
       </div>

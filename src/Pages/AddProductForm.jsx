@@ -1,15 +1,14 @@
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import { useForm, useFieldArray } from "react-hook-form";
 import DatePicker from "react-datepicker";
 import "react-datepicker/dist/react-datepicker.css";
 import UseAxiosSecure from "../Hooks/UseAxiosSecure";
-import { toast } from 'react-toastify';
-
+import { toast } from "react-toastify";
+import UseAuth from "../Hooks/UseAuth";
 
 export default function AddProductForm() {
-
-  const axiosSecure= UseAxiosSecure()
-
+  const { user } = UseAuth();
+  const axiosSecure = UseAxiosSecure();
 
   const {
     register,
@@ -33,21 +32,27 @@ export default function AddProductForm() {
 
   const [selectedDate, setSelectedDate] = useState(new Date());
 
+  // Set vendor email and vendor name on user load
+  useEffect(() => {
+    if (user) {
+      setValue("vendor", user.email);
+      setValue("vendorName", user.displayName);
+    }
+  }, [user, setValue]);
+
   const onSubmit = (data) => {
     console.log("Submitted data:", data);
-    axiosSecure.post(`/products`, data)
-      .then(res=>{
-        console.log(res)
+    axiosSecure
+      .post(`/products`, data)
+      .then((res) => {
+        console.log(res);
+        if (res.data.insertedId) {
+          toast.success("Product successfully added");
+        }
       })
-      .catch(error=>{
-        console.log(error)
-      })
-
-      if(data.insertedId){
-       toast.success('Product succesfully added')
-
-      }
-
+      .catch((error) => {
+        console.log(error);
+      });
   };
 
   return (
@@ -58,7 +63,6 @@ export default function AddProductForm() {
         </h2>
 
         <form onSubmit={handleSubmit(onSubmit)} className="space-y-6">
-
           {/* Vendor Info */}
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div>
@@ -66,7 +70,6 @@ export default function AddProductForm() {
               <input
                 type="email"
                 readOnly
-                value="vendor@example.com"
                 {...register("vendor")}
                 className="input input-bordered w-full rounded-xl border-2 border-neutral/20 focus:ring-2 focus:ring-primary transition"
               />
@@ -76,7 +79,7 @@ export default function AddProductForm() {
               <input
                 type="text"
                 readOnly
-                value="Mr. Farmer"
+                {...register("vendorName")}
                 className="input input-bordered w-full rounded-xl border-2 border-neutral/20"
               />
             </div>
@@ -90,7 +93,9 @@ export default function AddProductForm() {
               placeholder="e.g., Bogura Market"
               className="input input-bordered w-full rounded-xl border-2 border-neutral/20 focus:ring-2 focus:ring-primary transition"
             />
-            {errors.marketName && <p className="text-error text-sm">Market name is required</p>}
+            {errors.marketName && (
+              <p className="text-error text-sm">Market name is required</p>
+            )}
           </div>
 
           <div>
@@ -125,7 +130,9 @@ export default function AddProductForm() {
               placeholder="e.g., Onion"
               className="input input-bordered w-full rounded-xl border-2 border-neutral/20 focus:ring-2 focus:ring-primary transition"
             />
-            {errors.itemName && <p className="text-error text-sm">Item name is required</p>}
+            {errors.itemName && (
+              <p className="text-error text-sm">Item name is required</p>
+            )}
           </div>
 
           <div>
@@ -147,16 +154,7 @@ export default function AddProductForm() {
             />
           </div>
 
-          <div>
-            <input
-              type="file"
-              className="file-input file-input-bordered w-full rounded-xl"
-              onChange={(e) =>
-                setValue("image", URL.createObjectURL(e.target.files[0]))
-              }
-            />
-          </div>
-
+          {/* Price per unit */}
           <div>
             <label className="label">💵 Price per Unit</label>
             <input
@@ -165,6 +163,9 @@ export default function AddProductForm() {
               placeholder="e.g., ৳30/kg"
               className="input input-bordered w-full rounded-xl border-2 border-neutral/20"
             />
+            {errors.pricePerUnit && (
+              <p className="text-error text-sm">Price per unit is required</p>
+            )}
           </div>
 
           {/* Price & Date List */}

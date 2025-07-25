@@ -10,12 +10,15 @@ import {
   QueryClient,
   QueryClientProvider,
 } from "@tanstack/react-query";
+import "slick-carousel/slick/slick.css";
+import "slick-carousel/slick/slick-theme.css";
+
 
 const queryClient = new QueryClient()
 
 createRoot(document.getElementById("root")).render(
   <StrictMode>
-   <div className="max-w-7xl mx-auto">
+   <div className="">
      <QueryClientProvider client={queryClient}>
       <AuthProvider>
         <RouterProvider router={router} />

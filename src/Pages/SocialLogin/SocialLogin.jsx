@@ -12,6 +12,7 @@ const SocialLogin = () => {
         // console.log(result);
 
         const user = result.user
+        console.log('user google', user);
 
         
         // update user info in database

@@ -2,6 +2,8 @@ import React from 'react';
 import { useForm } from 'react-hook-form';
 import UseAuth from '../Hooks/UseAuth';
 import { toast } from 'react-toastify';
+import { Link } from 'react-router';
+import SocialLogin from './SocialLogin/SocialLogin';
 
 const Login = () => {
 
@@ -63,6 +65,11 @@ const Login = () => {
             Login
           </button>
         </form>
+        
+        <SocialLogin></SocialLogin>
+        <div className="card-actions justify-center">
+          <Link to="/signup" className="link link-hover">Create an account</Link>
+        </div>
       </div>
     </div>
   );
