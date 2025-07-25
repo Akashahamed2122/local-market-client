@@ -11,8 +11,9 @@ const Home = () => {
             <Banner></Banner>
             <ProductSection></ProductSection>
             <AdvertiseMentSection></AdvertiseMentSection>
-            <DealBanner></DealBanner>
             <TestimonialCarousel></TestimonialCarousel>
+            <DealBanner></DealBanner>
+            
         </div>
     );
 };
