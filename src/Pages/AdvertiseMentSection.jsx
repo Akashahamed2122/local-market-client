@@ -1,15 +1,19 @@
 import React, { useEffect, useState } from "react";
 import axios from "axios";
+import { motion } from "framer-motion";
+import LoadingPages from "./LoadingPages"; // যদি না থাকে simple loader বানিয়ে নিন
 
 const AdvertiseMentSection = () => {
   const [ads, setAds] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [isPaused, setIsPaused] = useState(false); // Hover থামানোর জন্য
 
   useEffect(() => {
     axios
-      .get("http://localhost:5000/advertisements")
+      .get("https://local-market-server.vercel.app/advertisements")
       .then((res) => {
-        setAds(res.data);
+        const approvedAds = res.data.filter((ad) => ad.status === "approved");
+        setAds(approvedAds);
         setLoading(false);
       })
       .catch((err) => {
@@ -18,37 +22,52 @@ const AdvertiseMentSection = () => {
       });
   }, []);
 
-  if (loading) return <p className="text-center mt-10">Loading advertisements...</p>;
+  if (loading) return <LoadingPages />;
 
   return (
-    <div className="my-10 px-4 max-w-7xl mx-auto">
-      <h2 className="text-3xl font-bold mb-6 text-center">Advertisement Highlights</h2>
-      <div className="bg-[#002B5B] p-6 rounded-xl grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 justify-center">
-        {ads.map((ad) => (
-          <div
-            key={ad._id}
-            className="bg-[#002B5B] text-white border border-white rounded-xl p-5 flex items-center justify-between gap-4"
-          >
-            {/* Left side: title & description */}
-            <div className="flex-1">
-              <h3 className="text-xl font-semibold mb-2">{ad.title}</h3>
-              <p className="text-sm text-gray-200">
-                {ad.description.length > 100
-                  ? ad.description.slice(0, 100) + "..."
-                  : ad.description}
-              </p>
-            </div>
+    <div className="my-12 px-4 max-w-7xl mx-auto">
+      <h2 className="text-3xl font-bold mb-6 text-center text-[#002B5B]">
+        Advertisement Highlights
+      </h2>
 
-            {/* Right side: image/logo */}
-            <div className="flex-shrink-0">
-              <img
-                src={ad.image}
-                alt={ad.title}
-                className="w-24 h-24 object-contain"
-              />
-            </div>
-          </div>
-        ))}
+      <div
+        className="overflow-hidden py-3"
+        onMouseEnter={() => setIsPaused(true)}
+        onMouseLeave={() => setIsPaused(false)}
+      >
+        <motion.div
+          className="flex gap-6"
+          animate={{ x: isPaused ? 0 : ["0%", "-50%"] }}
+          transition={{
+            repeat: Infinity,
+            duration: 20,
+            ease: "linear",
+          }}
+        >
+          {[...ads, ...ads].map((ad, index) => (
+            <motion.div
+              key={ad._id + "-" + index}
+              className="flex-shrink-0 w-80 bg-[#002B5B] text-white border border-white rounded-xl p-5 flex items-center justify-between gap-4 shadow-md"
+              style={{ minWidth: "320px" }}
+            >
+              <div className="flex-1">
+                <h3 className="text-xl font-semibold mb-2">{ad.title}</h3>
+                <p className="text-sm text-gray-200">
+                  {ad.description.length > 100
+                    ? ad.description.slice(0, 100) + "..."
+                    : ad.description}
+                </p>
+              </div>
+              <div className="flex-shrink-0">
+                <img
+                  src={ad.image}
+                  alt={ad.title}
+                  className="w-24 h-24 object-contain"
+                />
+              </div>
+            </motion.div>
+          ))}
+        </motion.div>
       </div>
     </div>
   );

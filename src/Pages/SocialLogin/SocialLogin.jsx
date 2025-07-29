@@ -1,10 +1,14 @@
 import React from "react";
 import UseAuth from "../../Hooks/UseAuth";
 import UseAxios from "../../Hooks/UseAxios";
+import { useLocation, useNavigate } from "react-router";
+import { toast } from "react-toastify";
 
 const SocialLogin = () => {
   const { googleSignIn } = UseAuth();
   const axiosInstance = UseAxios()
+  const location = useLocation()
+  const navigate = useNavigate()
 
   const handleGoogleSignIn = () => {
     googleSignIn()
@@ -13,6 +17,8 @@ const SocialLogin = () => {
 
         const user = result.user
         console.log('user google', user);
+        navigate(location?.state || "/");
+        toast.success("Login successful!");
 
         
         // update user info in database
@@ -25,6 +31,7 @@ const SocialLogin = () => {
 
        const res= await axiosInstance.post('/users', userInfo)
        console.log('user google update',res.data)
+
 
 
       })

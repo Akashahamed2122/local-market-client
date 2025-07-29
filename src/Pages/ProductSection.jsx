@@ -1,11 +1,13 @@
 import React, { useEffect, useState } from 'react';
+import { Link } from 'react-router';
+import LoadingPages from './LoadingPages';
 
 const ProductSection = () => {
   const [products, setProducts] = useState([]);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    fetch('http://localhost:5000/products?status=approved&limit=6')
+    fetch('https://local-market-server.vercel.app/products?status=approved&limit=6')
       .then(res => res.json())
       .then(data => {
         setProducts(data);
@@ -17,9 +19,9 @@ const ProductSection = () => {
       });
   }, []);
 
-  if (loading) {
-    return <p>Loading...</p>;
-  }
+  // if (loading) {
+  //   return <LoadingPages></LoadingPages>;
+  // }
 
   return (
     <section className="my-8 max-w-7xl mx-auto px-4">
@@ -53,7 +55,7 @@ const ProductSection = () => {
             )}
 
             <button className="btn mt-4 btn-primary">
-              <a href={`/viewdetails/${product._id}`}>View Details</a>
+              <Link to={`/viewdetails/${product._id}`}>View Details</Link>
             </button>
           </div>
         ))}

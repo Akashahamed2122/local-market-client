@@ -6,11 +6,13 @@ import "react-datepicker/dist/react-datepicker.css";
 import { toast } from 'react-toastify';
 import UseAxiosSecure from '../Hooks/UseAxiosSecure';
 import UseAuth from '../Hooks/UseAuth';
+import { FiEdit2, FiTrash2, FiCalendar, FiDollarSign, FiUser, FiShoppingBag, FiInfo } from 'react-icons/fi';
 
 const Update = () => {
-  const { id } = useParams(); // URL থেকে product ID
+  const { id } = useParams();
   const axiosSecure = UseAxiosSecure();
   const [loading, setLoading] = useState(true);
+  const [submitting, setSubmitting] = useState(false);
   const { user } = UseAuth();
 
   const {
@@ -23,7 +25,7 @@ const Update = () => {
     formState: { errors }
   } = useForm({
     defaultValues: {
-      prices: [] // Prices field এর জন্য ডিফল্ট ভ্যালু
+      prices: []
     }
   });
 
@@ -32,216 +34,316 @@ const Update = () => {
     name: "prices"
   });
 
-  // প্রোডাক্ট লোড করা এবং ফর্ম রিসেট করা
+  // Load product data
   useEffect(() => {
-    if (id) {
-      axiosSecure.get(`/products/${id}`)
-        .then(res => {
-          const product = res.data;
+    const fetchProduct = async () => {
+      try {
+        const response = await axiosSecure.get(`/products/${id}`);
+        const product = response.data;
 
-          // যদি product.date থাকে, তাহলে সেটা Date অবজেক্টে কনভার্ট করা
-          if (product.date) {
-            product.date = new Date(product.date);
-          }
+        // Format dates
+        if (product.date) {
+          product.date = new Date(product.date);
+        }
 
-          // যদি prices এর date স্ট্রিং হয়, তাহলে প্রতিটা date কে Date অবজেক্টে রূপান্তর করতে পারেন
-          if (product.prices && Array.isArray(product.prices)) {
-            product.prices = product.prices.map(price => ({
-              ...price,
-              // prices এর date ফরম্যাট যদি string হয়, সেটা Date object এ রূপান্তর
-              date: price.date ? price.date : new Date()
-            }));
-          } else {
-            product.prices = [];
-          }
+        if (product.prices && Array.isArray(product.prices)) {
+          product.prices = product.prices.map(price => ({
+            ...price,
+            date: price.date ? new Date(price.date) : new Date()
+          }));
+        } else {
+          product.prices = [];
+        }
 
-          reset(product);
-          setLoading(false);
-        })
-        .catch(err => {
-          console.error(err);
-          toast.error("Failed to load product");
-          setLoading(false);
-        });
-    }
-  }, [id, reset, axiosSecure]);
-
-  const onSubmit = (data) => {
-    // Date কে ISO string এ কনভার্ট করে API তে পাঠানো
-    const updatedData = {
-      ...data,
-      date: data.date instanceof Date ? data.date.toISOString() : data.date,
-      prices: data.prices.map(price => ({
-        ...price,
-        // ensure price.date is string in ISO date format (YYYY-MM-DD)
-        date: price.date instanceof Date ? price.date.toISOString().split("T")[0] : price.date
-      }))
+        reset(product);
+      } catch (error) {
+        console.error("Failed to load product:", error);
+        toast.error("Failed to load product data");
+      } finally {
+        setLoading(false);
+      }
     };
 
-    axiosSecure.put(`/products/${id}`, updatedData)
-      .then(res => {
-        toast.success("✅ Product updated successfully!");
-      })
-      .catch(error => {
-        console.error("Update error:", error.response ? error.response.data : error.message);
-        toast.error("❌ Failed to update");
+    if (id) fetchProduct();
+  }, [id, reset, axiosSecure]);
+
+  // Handle form submission
+  const onSubmit = async (data) => {
+    setSubmitting(true);
+    try {
+      const updatedData = {
+        ...data,
+        date: data.date.toISOString(),
+        prices: data.prices.map(price => ({
+          ...price,
+          date: price.date.toISOString().split("T")[0]
+        }))
+      };
+
+      await axiosSecure.put(`/products/${id}`, updatedData);
+      toast.success("Product updated successfully!", {
+        position: "top-center",
+        autoClose: 3000,
       });
+    } catch (error) {
+      console.error("Update error:", error);
+      toast.error("Failed to update product. Please try again.", {
+        position: "top-center",
+      });
+    } finally {
+      setSubmitting(false);
+    }
   };
 
-  if (loading) return <div className="text-center mt-10">Loading...</div>;
+  if (loading) {
+    return (
+      <div className="flex justify-center items-center min-h-screen">
+        <div className="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-blue-500"></div>
+      </div>
+    );
+  }
 
-  // DatePicker এর জন্য ফর্ম থেকে date ওয়াচ করা
   const dateValue = watch("date") || new Date();
 
   return (
-    <div className="max-w-3xl mx-auto p-6 bg-white shadow-xl rounded-2xl mt-10">
-      <h2 className="text-3xl font-bold mb-6 text-center text-purple-600">
-        📝 Update Product
-      </h2>
-
-      <form onSubmit={handleSubmit(onSubmit)} className="space-y-6">
-
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-          <div>
-            <label className="label">📧 Vendor Email</label>
-            <input
-              {...register("vendor")}
-              readOnly
-              className="input input-bordered w-full"
-              defaultValue={user?.email}
-            />
-          </div>
-          <div>
-            <label className="label">🧑 Vendor Name</label>
-            <input
-              type="text"
-              {...register("vendorName")}
-              readOnly
-              className="input input-bordered w-full"
-              defaultValue={user?.displayName}
-            />
-          </div>
+    <div className="max-w-4xl mx-auto py-8 px-4 sm:px-6 lg:px-8">
+      <div className="bg-white rounded-xl shadow-md overflow-hidden">
+        {/* Form Header */}
+        <div className="bg-gradient-to-r from-blue-600 to-blue-500 px-6 py-4">
+          <h2 className="text-2xl font-bold text-white flex items-center gap-2">
+            <FiEdit2 className="text-white" />
+            Update Product
+          </h2>
+          <p className="text-blue-100 mt-1">
+            Update the details of your product listing
+          </p>
         </div>
 
-        <div>
-          <label className="label">🏪 Market Name</label>
-          <input
-            {...register("marketName", { required: true })}
-            className="input input-bordered w-full"
-          />
-          {errors.marketName && <p className="text-red-500">Required</p>}
-        </div>
-
-        <div>
-          <label className="label">📅 Date</label>
-          <DatePicker
-            selected={dateValue}
-            onChange={(date) => setValue("date", date)}
-            className="input input-bordered w-full"
-            dateFormat="yyyy-MM-dd"
-          />
-        </div>
-
-        <div>
-          <label className="label">📝 Market Description</label>
-          <textarea
-            {...register("marketDescription", { required: true })}
-            className="textarea textarea-bordered w-full"
-          />
-          {errors.marketDescription && <p className="text-red-500">Required</p>}
-        </div>
-
-        <div>
-          <label className="label">🥦 Item Name</label>
-          <input
-            {...register("itemName", { required: true })}
-            className="input input-bordered w-full"
-          />
-          {errors.itemName && <p className="text-red-500">Required</p>}
-        </div>
-
-        <div>
-          <label className="label">📄 Status</label>
-          <input
-            {...register("status")}
-            readOnly
-            className="input input-bordered w-full bg-base-200"
-          />
-        </div>
-
-        <div>
-          <label className="label">🖼️ Product Image</label>
-          <input
-            {...register("image")}
-            className="input input-bordered w-full"
-          />
-        </div>
-
-        <div>
-          <label className="label">💵 Price per Unit</label>
-          <input
-            {...register("pricePerUnit", { required: true })}
-            className="input input-bordered w-full"
-          />
-          {errors.pricePerUnit && <p className="text-red-500">Required</p>}
-        </div>
-
-        <div>
-          <label className="label">💵 Price & Date History</label>
-          <div className="space-y-3">
-            {fields.map((item, index) => (
-              <div key={item.id} className="flex gap-3 items-center">
+        <form onSubmit={handleSubmit(onSubmit)} className="p-6 space-y-8">
+          {/* Vendor Information */}
+          <div className="space-y-6">
+            <h3 className="text-lg font-semibold text-gray-800 border-b pb-2 flex items-center gap-2">
+              <FiUser className="text-blue-500" />
+              Vendor Information
+            </h3>
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-1">
+                  Vendor Email
+                </label>
                 <input
-                  type="date"
-                  {...register(`prices.${index}.date`)}
-                  className="input input-bordered w-1/2"
-                  // react-hook-form ফিল্ডে ডিফল্ট ভ্যালু থাকলে সেটা স্বয়ংক্রিয় দেখাবে
+                  {...register("vendor")}
+                  readOnly
+                  className="w-full px-4 py-2 border border-gray-300 rounded-lg bg-gray-50"
                 />
-                <input
-                  type="number"
-                  {...register(`prices.${index}.price`, { required: true })}
-                  className="input input-bordered w-1/2"
-                />
-                <button
-                  type="button"
-                  className="btn btn-error btn-sm"
-                  onClick={() => remove(index)}
-                >
-                  ✖
-                </button>
               </div>
-            ))}
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-1">
+                  Vendor Name
+                </label>
+                <input
+                  {...register("vendorName")}
+                  readOnly
+                  className="w-full px-4 py-2 border border-gray-300 rounded-lg bg-gray-50"
+                />
+              </div>
+            </div>
+          </div>
+
+          {/* Market Information */}
+          <div className="space-y-6">
+            <h3 className="text-lg font-semibold text-gray-800 border-b pb-2 flex items-center gap-2">
+              <FiShoppingBag className="text-blue-500" />
+              Market Information
+            </h3>
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-1">
+                  Market Name <span className="text-red-500">*</span>
+                </label>
+                <input
+                  {...register("marketName", { required: true })}
+                  className={`w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 ${
+                    errors.marketName ? "border-red-500" : "border-gray-300"
+                  }`}
+                />
+                {errors.marketName && (
+                  <p className="mt-1 text-sm text-red-600">Market name is required</p>
+                )}
+              </div>
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-1">
+                  Date <span className="text-red-500">*</span>
+                </label>
+                <div className="relative">
+                  <DatePicker
+                    selected={dateValue}
+                    onChange={(date) => setValue("date", date)}
+                    className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                    dateFormat="MMMM d, yyyy"
+                  />
+                  <FiCalendar className="absolute right-3 top-2.5 text-gray-400" />
+                </div>
+              </div>
+            </div>
+            <div>
+              <label className="block text-sm font-medium text-gray-700 mb-1">
+                Market Description <span className="text-red-500">*</span>
+              </label>
+              <textarea
+                {...register("marketDescription", { required: true })}
+                rows={3}
+                className={`w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 ${
+                  errors.marketDescription ? "border-red-500" : "border-gray-300"
+                }`}
+              />
+              {errors.marketDescription && (
+                <p className="mt-1 text-sm text-red-600">Market description is required</p>
+              )}
+            </div>
+          </div>
+
+          {/* Product Information */}
+          <div className="space-y-6">
+            <h3 className="text-lg font-semibold text-gray-800 border-b pb-2 flex items-center gap-2">
+              <FiInfo className="text-blue-500" />
+              Product Information
+            </h3>
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-1">
+                  Item Name <span className="text-red-500">*</span>
+                </label>
+                <input
+                  {...register("itemName", { required: true })}
+                  className={`w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 ${
+                    errors.itemName ? "border-red-500" : "border-gray-300"
+                  }`}
+                />
+                {errors.itemName && (
+                  <p className="mt-1 text-sm text-red-600">Item name is required</p>
+                )}
+              </div>
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-1">
+                  Price per Unit <span className="text-red-500">*</span>
+                </label>
+                <div className="relative">
+                  <input
+                    {...register("pricePerUnit", { required: true })}
+                    className={`w-full px-4 py-2 pl-8 border rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 ${
+                      errors.pricePerUnit ? "border-red-500" : "border-gray-300"
+                    }`}
+                  />
+                  <FiDollarSign className="absolute left-3 top-2.5 text-gray-400" />
+                </div>
+                {errors.pricePerUnit && (
+                  <p className="mt-1 text-sm text-red-600">Price per unit is required</p>
+                )}
+              </div>
+            </div>
+            <div>
+              <label className="block text-sm font-medium text-gray-700 mb-1">
+                Product Image URL
+              </label>
+              <input
+                {...register("image")}
+                className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+              />
+            </div>
+            <div>
+              <label className="block text-sm font-medium text-gray-700 mb-1">
+                Status
+              </label>
+              <input
+                {...register("status")}
+                readOnly
+                className="w-full px-4 py-2 border border-gray-300 rounded-lg bg-gray-50"
+              />
+            </div>
+          </div>
+
+          {/* Price History */}
+          <div className="space-y-6">
+            <h3 className="text-lg font-semibold text-gray-800 border-b pb-2 flex items-center gap-2">
+              <FiDollarSign className="text-blue-500" />
+              Price History
+            </h3>
+            <div className="space-y-4">
+              {fields.map((item, index) => (
+                <div key={item.id} className="flex gap-4 items-center">
+                  <div className="flex-1">
+                    <DatePicker
+                      selected={watch(`prices.${index}.date`)}
+                      onChange={(date) => setValue(`prices.${index}.date`, date)}
+                      className="w-full px-4 py-2 border border-gray-300 rounded-lg"
+                      dateFormat="yyyy-MM-dd"
+                    />
+                  </div>
+                  <div className="flex-1 relative">
+                    <input
+                      type="number"
+                      {...register(`prices.${index}.price`, { required: true })}
+                      className="w-full px-4 py-2 pl-8 border border-gray-300 rounded-lg"
+                      placeholder="Price"
+                    />
+                    <FiDollarSign className="absolute left-3 top-2.5 text-gray-400" />
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => remove(index)}
+                    className="p-2 text-red-500 hover:text-red-700 rounded-full hover:bg-red-50"
+                  >
+                    <FiTrash2 />
+                  </button>
+                </div>
+              ))}
+              <button
+                type="button"
+                onClick={() => append({ date: new Date(), price: "" })}
+                className="flex items-center gap-2 text-blue-600 hover:text-blue-800 text-sm font-medium"
+              >
+                Add Price Entry
+              </button>
+            </div>
+          </div>
+
+          {/* Product Description */}
+          <div>
+            <label className="block text-sm font-medium text-gray-700 mb-1">
+              Product Description
+            </label>
+            <textarea
+              {...register("itemDescription")}
+              rows={4}
+              className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+            />
+          </div>
+
+          {/* Submit Button */}
+          <div className="pt-4">
             <button
-              type="button"
-              className="btn btn-outline btn-primary btn-sm mt-2"
-              onClick={() => {
-                // নতুন প্রাইস এজ করার সময় আজকের তারিখ (YYYY-MM-DD ফরম্যাটে)
-                const todayDate = new Date().toISOString().split("T")[0];
-                append({ date: todayDate, price: "" });
-              }}
+              type="submit"
+              disabled={submitting}
+              className={`w-full py-3 px-4 bg-blue-600 hover:bg-blue-700 text-white font-medium rounded-lg transition duration-200 ${
+                submitting ? "opacity-70 cursor-not-allowed" : ""
+              }`}
             >
-              ➕ Add Price
+              {submitting ? (
+                <span className="flex items-center justify-center gap-2">
+                  <svg className="animate-spin h-5 w-5 text-white" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                    <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle>
+                    <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                  </svg>
+                  Updating...
+                </span>
+              ) : (
+                "Update Product"
+              )}
             </button>
           </div>
-        </div>
-
-        <div>
-          <label className="label">📝 Item Description</label>
-          <textarea
-            {...register("itemDescription")}
-            className="textarea textarea-bordered w-full"
-          />
-        </div>
-
-        <div className="text-center">
-          <button
-            type="submit"
-            className="btn bg-gradient-to-r from-blue-500 to-green-500 text-white w-full text-lg"
-          >
-            🔁 Update Product
-          </button>
-        </div>
-      </form>
+        </form>
+      </div>
     </div>
   );
 };

@@ -4,6 +4,8 @@ import React, { useEffect, useState } from "react";
 import { useParams } from "react-router";
 import UseAxiosSecure from "../Hooks/UseAxiosSecure";
 import UseAuth from "../Hooks/UseAuth";
+import { toast } from "react-toastify";
+import "react-toastify/dist/ReactToastify.css";
 
 const PaymentForm = () => {
   const stripe = useStripe();
@@ -15,7 +17,7 @@ const PaymentForm = () => {
   const [error, setError] = useState("");
   const [clientSecret, setClientSecret] = useState("");
   const [processing, setProcessing] = useState(false);
-  const [success, setSuccess] = useState("");
+  const [paymentCompleted, setPaymentCompleted] = useState(false);
 
   const { isLoading, data: ProductInfo = {} } = useQuery({
     queryKey: ["product", id],
@@ -32,14 +34,16 @@ const PaymentForm = () => {
         .then((res) => {
           setClientSecret(res.data.clientSecret);
         })
-        .catch((err) => console.error(err));
+        .catch((err) => {
+          console.error(err);
+          toast.error("Failed to initialize payment");
+        });
     }
   }, [ProductInfo, axiosSecure]);
 
   const handleSubmit = async (e) => {
     e.preventDefault();
     setError("");
-    setSuccess("");
     setProcessing(true);
 
     if (!stripe || !elements) {
@@ -53,6 +57,7 @@ const PaymentForm = () => {
       return;
     }
 
+    // Create payment method
     const { error: methodError } = await stripe.createPaymentMethod({
       type: "card",
       card,
@@ -61,9 +66,11 @@ const PaymentForm = () => {
     if (methodError) {
       setError(methodError.message);
       setProcessing(false);
+      toast.error(methodError.message);
       return;
     }
 
+    // Confirm payment
     const { error: confirmError, paymentIntent } =
       await stripe.confirmCardPayment(clientSecret, {
         payment_method: {
@@ -78,20 +85,20 @@ const PaymentForm = () => {
     if (confirmError) {
       setError(confirmError.message);
       setProcessing(false);
+      toast.error(confirmError.message);
       return;
     }
 
     if (paymentIntent.status === "succeeded") {
-      setSuccess("✅ Payment successful!");
-      console.log("💸 PaymentIntent:", paymentIntent);
+      setPaymentCompleted(true);
+      toast.success("✅ Payment successful!");
 
-      // 📝 অর্ডার MongoDB তে পাঠানো
+      // Save order to database
       const orderData = {
         userEmail: user?.email,
         productId: id,
         itemName: ProductInfo.itemName,
         marketName: ProductInfo.marketName,
-
         productName: ProductInfo.name,
         price: ProductInfo.pricePerUnit,
         transactionId: paymentIntent.id,
@@ -102,34 +109,37 @@ const PaymentForm = () => {
       try {
         const res = await axiosSecure.post("/orders", orderData);
         if (res.data?.insertedId || res.data?.acknowledged) {
-          setSuccess("✅ Payment successful! Order placed successfully.");
-          console.log("✅ Order saved in DB:", res.data);
-        } else {
-          console.warn("⚠️ Payment succeeded but order not saved.");
+          toast.success("✅ Order placed successfully!");
         }
       } catch (err) {
-        console.error("❌ Error saving order to DB:", err);
-        setError("Payment succeeded but failed to save order.");
+        console.error("Error saving order:", err);
+        toast.error("Payment succeeded but failed to save order details");
       }
     }
 
     setProcessing(false);
   };
 
-  if (isLoading) return <p className="text-center mt-10">⏳ Loading...</p>;
+  if (isLoading) {
+    return (
+      <div className="flex justify-center items-center min-h-screen">
+        <div className="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-blue-500"></div>
+        <span className="ml-3 text-gray-600">Loading payment details...</span>
+      </div>
+    );
+  }
 
   return (
     <div className="flex items-center justify-center min-h-screen bg-gray-100 px-4">
       <div className="bg-white shadow-lg rounded-xl p-8 w-full max-w-lg">
-        <h2 className="text-2xl font-semibold text-center mb-6">
-          Payment form
-        </h2>
-        <p className="text-center text-gray-600 mb-4">
-          Product: {ProductInfo.name}
-        </p>
-        <p className="text-center text-lg font-bold text-blue-700 mb-6">
-          Amount: ${ProductInfo.pricePerUnit}
-        </p>
+        <h2 className="text-2xl font-semibold text-center mb-6">Payment Form</h2>
+        
+        <div className="text-center mb-6">
+          <p className="text-gray-600 mb-2">Product: {ProductInfo.name}</p>
+          <p className="text-lg font-bold text-blue-700">
+            Amount: ${ProductInfo.pricePerUnit}
+          </p>
+        </div>
 
         <form onSubmit={handleSubmit} className="space-y-4">
           <div className="border border-gray-300 rounded-md p-4">
@@ -149,14 +159,25 @@ const PaymentForm = () => {
 
           <button
             type="submit"
-            disabled={!stripe || !clientSecret || processing}
-            className="w-full bg-blue-600 text-white font-semibold py-2 rounded-md hover:bg-blue-700 transition"
+            disabled={!stripe || !clientSecret || processing || paymentCompleted}
+            className={`w-full py-3 rounded-md font-semibold text-white transition ${
+              paymentCompleted
+                ? "bg-green-600 cursor-not-allowed"
+                : "bg-blue-600 hover:bg-blue-700"
+            } ${
+              (!stripe || !clientSecret || processing) && "opacity-50 cursor-not-allowed"
+            }`}
           >
-            {processing ? "Processing..." : "Pay Now"}
+            {processing
+              ? "Processing..."
+              : paymentCompleted
+              ? "Payment Successful"
+              : "Pay Now"}
           </button>
 
-          {error && <div className="text-red-500 text-sm">{error}</div>}
-          {success && <div className="text-green-600 text-sm">{success}</div>}
+          {error && (
+            <div className="text-red-500 text-center text-sm mt-2">{error}</div>
+          )}
         </form>
       </div>
     </div>

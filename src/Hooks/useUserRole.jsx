@@ -1,20 +1,21 @@
 import { useQuery } from '@tanstack/react-query';
-import useAuth from './useAuth';
-import useAxiosSecure from './useAxiosSecureFile';
+import UseAxiosSecure from './UseAxiosSecure';
+import UseAuth from './UseAuth';
 
 const useUserRole = () => {
-  const { user, loading: authLoading } = useAuth();
-  const axiosSecure = useAxiosSecure();
+  const { user, loading: authLoading } = UseAuth();
+  const axiosSecure = UseAxiosSecure();
 
   const {
-    data: role = 'user',
+    data: role = 'user', // default role
     isLoading: roleLoading,
     refetch,
   } = useQuery({
-    queryKey: ['userRole', user?.email],
+    queryKey: ['userRole', user?.email?.toLowerCase()],
     enabled: !authLoading && !!user?.email,
     queryFn: async () => {
-      const res = await axiosSecure.get(`/user/${user.email}/role`);
+      const email = user.email.toLowerCase(); // case-insensitive match
+      const res = await axiosSecure.get(`/users/${email}/role`); // 👈 correct route
       return res.data.role;
     },
   });

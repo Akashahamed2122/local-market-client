@@ -1,11 +1,17 @@
-import React, { useEffect, useState } from 'react';
-import { useParams, useNavigate } from 'react-router';
-import { toast } from 'react-toastify'; // ✅ Toastify import
-import 'react-toastify/dist/ReactToastify.css';
-import UseAxios from '../Hooks/UseAxios';
-import ReviewSection from '../components/ReviewSection';
-import UseAuth from '../Hooks/UseAuth';
-import PriceComparisonChart from '../DashBord/PriceComparisonChart';
+import React, { useEffect, useState } from "react";
+import { useParams, useNavigate } from "react-router";
+import { toast } from "react-toastify";
+import "react-toastify/dist/ReactToastify.css";
+import UseAxios from "../Hooks/UseAxios";
+import ReviewSection from "../components/ReviewSection";
+import UseAuth from "../Hooks/UseAuth";
+import PriceComparisonChart from "../DashBord/PriceComparisonChart";
+import useUserRole from "../Hooks/UseUserRole";
+import {
+  StarIcon,
+  BookmarkIcon,
+  ShoppingCartIcon,
+} from "@heroicons/react/24/outline";
 
 const ViewDetails = () => {
   const { id } = useParams();
@@ -14,24 +20,84 @@ const ViewDetails = () => {
   const [product, setProduct] = useState(null);
   const [loading, setLoading] = useState(true);
   const { user } = UseAuth();
+  const { role } = useUserRole();
+  const [isInWatchlist, setIsInWatchlist] = useState(false);
+  const [mainImage, setMainImage] = useState("");
 
   useEffect(() => {
     const fetchProduct = async () => {
       try {
         const res = await axios.get(`/products/${id}`);
         setProduct(res.data);
+        setMainImage(res.data.image);
       } catch (error) {
-        console.error('❌ Failed to load product details:', error);
-        toast.error('❌ Failed to load product details');
+        console.error("Failed to load product details:", error);
+        toast.error("Failed to load product details");
       } finally {
         setLoading(false);
       }
     };
+
     fetchProduct();
   }, [id, axios]);
 
-  if (loading) return <p className="text-center mt-10">⏳ Loading product details...</p>;
-  if (!product) return <p className="text-center mt-10 text-red-500">❌ Product not found</p>;
+  useEffect(() => {
+    const checkWatchlist = async () => {
+      try {
+        const res = await axios.get(`/watchlist?email=${user?.email}`);
+        const exists = res.data?.some((item) => item.productId === id);
+        setIsInWatchlist(exists);
+      } catch (error) {
+        console.error("Error checking watchlist", error);
+      }
+    };
+
+    if (user?.email) {
+      checkWatchlist();
+    }
+  }, [user?.email, id, axios]);
+
+  if (loading)
+    return (
+      <div className="flex justify-center items-center min-h-screen">
+        <div className="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-blue-500"></div>
+        <span className="ml-3 text-gray-600">Loading product details...</span>
+      </div>
+    );
+
+  if (!product)
+    return (
+      <div className="flex flex-col items-center justify-center min-h-screen text-center px-4">
+        <div className="bg-red-100 p-4 rounded-full mb-4">
+          <svg
+            xmlns="http://www.w3.org/2000/svg"
+            className="h-12 w-12 text-red-500"
+            fill="none"
+            viewBox="0 0 24 24"
+            stroke="currentColor"
+          >
+            <path
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              strokeWidth={2}
+              d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"
+            />
+          </svg>
+        </div>
+        <h2 className="text-2xl font-bold text-gray-800 mb-2">
+          Product Not Found
+        </h2>
+        <p className="text-gray-600 mb-6">
+          The product you're looking for doesn't exist or may have been removed.
+        </p>
+        <button
+          onClick={() => navigate("/")}
+          className="px-6 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition duration-300"
+        >
+          Back to Home
+        </button>
+      </div>
+    );
 
   const {
     itemName,
@@ -42,12 +108,13 @@ const ViewDetails = () => {
     prices,
     vendor,
     _id,
+    rating,
   } = product;
 
   const handleAddToWatchlist = async () => {
     try {
       const watchlistItem = {
-        userEmail: user?.email || 'user@example.com',
+        userEmail: user?.email,
         productId: _id,
         itemName,
         marketName,
@@ -57,11 +124,13 @@ const ViewDetails = () => {
         itemDescription,
         prices,
       };
-      await axios.post('/watchlist', watchlistItem);
-      toast.success('✅ Added to Watchlist!');
+      await axios.post("/watchlist", watchlistItem);
+      toast.success("Added to Watchlist!");
+      setIsInWatchlist(true);
     } catch (err) {
       console.error(err);
-      toast.warn('⚠️ Already in watchlist or error occurred.');
+      toast.warn("Already in watchlist or error occurred.");
+      setIsInWatchlist(true);
     }
   };
 
@@ -69,81 +138,317 @@ const ViewDetails = () => {
     navigate(`/dashbord/payment/${_id}`);
   };
 
+  // Simulated image gallery
+  const productImages = [image, image, image];
+
   return (
-    <div className="max-w-6xl mx-auto px-4 py-10 space-y-10">
-      {/* Product Info Section */}
-      <div className="flex flex-col md:flex-row gap-8 bg-white rounded-2xl shadow-lg p-6">
-        {/* Left Image */}
-        <div className="md:w-1/2">
-          <img
-            src={image}
-            alt={itemName}
-            className="w-full h-72 object-cover rounded-xl"
-          />
+    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
+      {/* Breadcrumbs */}
+      <nav className="flex mb-6" aria-label="Breadcrumb">
+        <ol className="inline-flex items-center space-x-1 md:space-x-3">
+          <li className="inline-flex items-center">
+            <a
+              href="/"
+              className="inline-flex items-center text-sm font-medium text-gray-700 hover:text-blue-600"
+            >
+              Home
+            </a>
+          </li>
+          <li>
+            <div className="flex items-center">
+              <svg
+                className="w-3 h-3 text-gray-400 mx-1"
+                aria-hidden="true"
+                xmlns="http://www.w3.org/2000/svg"
+                fill="none"
+                viewBox="0 0 6 10"
+              >
+                <path
+                  stroke="currentColor"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  strokeWidth="2"
+                  d="m1 9 4-4-4-4"
+                />
+              </svg>
+              <a
+                href="#"
+                className="ml-1 text-sm font-medium text-gray-700 hover:text-blue-600 md:ml-2"
+              >
+                Products
+              </a>
+            </div>
+          </li>
+          <li aria-current="page">
+            <div className="flex items-center">
+              <svg
+                className="w-3 h-3 text-gray-400 mx-1"
+                aria-hidden="true"
+                xmlns="http://www.w3.org/2000/svg"
+                fill="none"
+                viewBox="0 0 6 10"
+              >
+                <path
+                  stroke="currentColor"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  strokeWidth="2"
+                  d="m1 9 4-4-4-4"
+                />
+              </svg>
+              <span className="ml-1 text-sm font-medium text-gray-500 md:ml-2">
+                {itemName}
+              </span>
+            </div>
+          </li>
+        </ol>
+      </nav>
+
+      {/* Main Product Section */}
+      <div className="flex flex-col lg:flex-row gap-8">
+        {/* Image Gallery */}
+        <div className="lg:w-1/2">
+          <div className="bg-white rounded-xl shadow-sm p-4 border border-gray-100">
+            <img
+              src={mainImage}
+              alt={itemName}
+              className="w-full h-96 object-contain rounded-lg"
+            />
+          </div>
+          <div className="flex gap-3 mt-4">
+            {productImages.map((img, i) => (
+              <button
+                key={i}
+                onClick={() => setMainImage(img)}
+                className={`w-20 h-20 rounded-lg overflow-hidden border-2 ${
+                  mainImage === img ? "border-blue-500" : "border-gray-200"
+                }`}
+              >
+                <img
+                  src={img}
+                  alt={`Thumbnail ${i + 1}`}
+                  className="w-full h-full object-cover"
+                />
+              </button>
+            ))}
+          </div>
         </div>
 
-        {/* Right Info */}
-        <div className="md:w-1/2 space-y-4">
-          <h2 className="text-4xl font-bold text-gray-800">{itemName}</h2>
-          <p className="text-gray-600"><strong>Description:</strong> {itemDescription}</p>
-          <p className="text-gray-600"><strong>Market:</strong> {marketName}</p>
-          <p className="text-gray-600"><strong>Vendor:</strong> {vendor}</p>
-          <p className="text-gray-600"><strong>Posted:</strong> {new Date(date).toLocaleDateString()}</p>
+        {/* Product Info */}
+        <div className="lg:w-1/2">
+          <div className="bg-white rounded-xl shadow-sm p-6 border border-gray-100">
+            <h1 className="text-3xl font-bold text-gray-900 mb-2">
+              {itemName}
+            </h1>
 
-          {/* Prices */}
-          <div>
-            <h4 className="font-semibold text-gray-700 mb-1">Price History:</h4>
-            {Array.isArray(prices) && prices.length > 0 ? (
-              <div className="overflow-x-auto">
-                <table className="min-w-full text-sm text-left text-gray-600 border">
-                  <thead className="bg-gray-100 text-gray-700">
-                    <tr>
-                      <th className="px-4 py-2">Date</th>
-                      <th className="px-4 py-2">Price</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {prices.map((p, idx) => (
-                      <tr key={idx} className="border-t">
-                        <td className="px-4 py-2">{p.date}</td>
-                        <td className="px-4 py-2">{p.price}</td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
+            {/* Rating */}
+            <div className="flex items-center mb-4">
+              <div className="flex">
+                {[...Array(5)].map((_, i) => (
+                  <StarIcon
+                    key={i}
+                    className={`w-5 h-5 ${
+                      i < Math.floor(rating || 4)
+                        ? "text-yellow-400 fill-yellow-400"
+                        : "text-gray-300"
+                    }`}
+                  />
+                ))}
               </div>
-            ) : (
-              <p className="text-sm text-gray-500">No price history available</p>
-            )}
+              <span className="text-gray-500 text-sm ml-2">
+                ({rating || 4}.0) • 42 reviews
+              </span>
+            </div>
+
+            {/* Vendor Info */}
+            <div className="flex items-center mb-6">
+              <span className="text-gray-600 mr-2">Sold by:</span>
+              <span className="font-medium text-gray-900">{vendor}</span>
+              <span className="mx-2 text-gray-400">|</span>
+              <span className="text-gray-600 mr-2">Market:</span>
+              <span className="font-medium text-gray-900">{marketName}</span>
+            </div>
+
+            {/* Price Section */}
+            <div className="mb-6">
+              {prices.length > 0 && (
+                <div className="flex items-end">
+                  <span className="text-3xl font-bold text-gray-900 mr-2">
+                    ${prices[prices.length - 1].price}
+                  </span>
+                  {prices.length > 1 && (
+                    <span
+                      className={`text-sm ${
+                        prices[prices.length - 1].price <
+                        prices[prices.length - 2].price
+                          ? "text-green-600"
+                          : "text-red-600"
+                      }`}
+                    >
+                      {prices[prices.length - 1].price <
+                      prices[prices.length - 2].price
+                        ? "↓"
+                        : "↑"}
+                      {Math.abs(
+                        ((prices[prices.length - 1].price -
+                          prices[prices.length - 2].price) /
+                          prices[prices.length - 2].price) *
+                          100
+                      ).toFixed(2)}
+                      %
+                    </span>
+                  )}
+                </div>
+              )}
+            </div>
+
+            {/* Description */}
+            <div className="mb-8">
+              <h3 className="text-lg font-medium text-gray-900 mb-2">
+                Description
+              </h3>
+              <p className="text-gray-600">{itemDescription}</p>
+            </div>
+
+            {/* Action Buttons */}
+            <div className="flex flex-col sm:flex-row gap-4">
+              <button
+                onClick={handleAddToWatchlist}
+                disabled={
+                  role === "admin" || role === "vendor" || isInWatchlist
+                }
+                className={`flex-1 flex items-center justify-center gap-2 py-3 px-6 rounded-lg font-medium ${
+                  role === "admin" || role === "vendor" || isInWatchlist
+                    ? "bg-gray-100 text-gray-500 cursor-not-allowed"
+                    : "bg-gray-900 text-white hover:bg-gray-800"
+                }`}
+              >
+                <BookmarkIcon className="w-5 h-5" />
+                {isInWatchlist ? "Saved" : "Add to Watchlist"}
+              </button>
+
+              <button
+                onClick={handleBuyProduct}
+                disabled={role === "admin" || role === "vendor"}
+                className={`flex-1 flex items-center justify-center gap-2 py-3 px-6 rounded-lg font-medium text-gray-100 ${
+                  role === "admin" || role === "vendor"
+                    ? "bg-gray-100 text-gray-500 cursor-not-allowed"
+                    : "bg-blue-600 hover:bg-blue-700"
+                }`}
+              >
+                <ShoppingCartIcon className="w-5 h-5" />
+                Buy Product
+              </button>
+            </div>
+          </div>
+
+          {/* Product Details */}
+          <div className="bg-white rounded-xl shadow-sm p-6 border border-gray-100 mt-6">
+            <h3 className="text-lg font-medium text-gray-900 mb-4">
+              Product Details
+            </h3>
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div>
+                <p className="text-sm text-gray-500">Vendor</p>
+                <p className="text-gray-900">{vendor}</p>
+              </div>
+              <div>
+                <p className="text-sm text-gray-500">Market</p>
+                <p className="text-gray-900">{marketName}</p>
+              </div>
+              <div>
+                <p className="text-sm text-gray-500">Posted Date</p>
+                <p className="text-gray-900">
+                  {new Date(date).toLocaleDateString()}
+                </p>
+              </div>
+              <div>
+                <p className="text-sm text-gray-500">Product ID</p>
+                <p className="text-gray-900">{_id}</p>
+              </div>
+            </div>
           </div>
         </div>
       </div>
 
-      {/* Chart */}
-      <div className="bg-white rounded-2xl shadow-md p-6">
-        <h3 className="text-xl font-semibold text-gray-800 mb-4">📈 Price Comparison Chart</h3>
-        <PriceComparisonChart prices={prices} />
+      {/* Price History Section */}
+      <div className="bg-white rounded-xl shadow-sm p-6 border border-gray-100 mt-8">
+        <h3 className="text-xl font-semibold text-gray-900 mb-6">
+          Price History
+        </h3>
+        <div className="h-80">
+          <PriceComparisonChart prices={prices} />
+        </div>
+
+        {prices.length > 0 && (
+          <div className="mt-8">
+            <h4 className="text-lg font-medium text-gray-900 mb-4">
+              Price History Table
+            </h4>
+            <div className="overflow-x-auto">
+              <table className="min-w-full divide-y divide-gray-200">
+                <thead className="bg-gray-50">
+                  <tr>
+                    <th
+                      scope="col"
+                      className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider"
+                    >
+                      Date
+                    </th>
+                    <th
+                      scope="col"
+                      className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider"
+                    >
+                      Price
+                    </th>
+                    <th
+                      scope="col"
+                      className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider"
+                    >
+                      Change
+                    </th>
+                  </tr>
+                </thead>
+                <tbody className="bg-white divide-y divide-gray-200">
+                  {prices.map((p, idx) => (
+                    <tr key={idx}>
+                      <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
+                        {p.date}
+                      </td>
+                      <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
+                        ${p.price}
+                      </td>
+                      <td className="px-6 py-4 whitespace-nowrap text-sm">
+                        {idx > 0 && (
+                          <span
+                            className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium ${
+                              p.price < prices[idx - 1].price
+                                ? "bg-green-100 text-green-800"
+                                : "bg-red-100 text-red-800"
+                            }`}
+                          >
+                            {p.price < prices[idx - 1].price ? "↓" : "↑"}
+                            {idx > 0 &&
+                              Math.abs(
+                                ((p.price - prices[idx - 1].price) /
+                                  prices[idx - 1].price) *
+                                  100
+                              ).toFixed(2)}
+                            %
+                          </span>
+                        )}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        )}
       </div>
 
-      {/* Action Buttons */}
-      <div className="flex flex-col md:flex-row gap-4">
-        <button
-          onClick={handleAddToWatchlist}
-          className="w-full md:w-1/2 bg-yellow-500 hover:bg-yellow-600 text-white font-semibold py-3 rounded-xl shadow"
-        >
-          ⭐ Add to Watchlist
-        </button>
-        <button
-          onClick={handleBuyProduct}
-          className="w-full md:w-1/2 bg-green-600 hover:bg-green-700 text-white font-semibold py-3 rounded-xl shadow"
-        >
-          🛒 Buy Product
-        </button>
-      </div>
-
-      {/* Review Section */}
-      <div className="bg-white rounded-2xl shadow-md p-6">
-        <h3 className="text-xl font-semibold text-gray-800 mb-4">📝 Reviews</h3>
+      {/* Reviews Section */}
+      <div className="bg-white rounded-xl shadow-sm p-6 border border-gray-100 mt-8">
         <ReviewSection productId={_id} />
       </div>
     </div>

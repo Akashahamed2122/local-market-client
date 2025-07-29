@@ -64,15 +64,12 @@ export const router = createBrowserRouter([
       {
       path: 'viewdetails/:id',
       loader: async ({ params }) => {
-        const res = await fetch(`http://localhost:5000/products/${params.id}`);
+        const res = await fetch(`https://local-market-server.vercel.app/products/${params.id}`);
         return res.json();
       },
       element: <PrivateRoute><ViewDetails></ViewDetails></PrivateRoute>
     },
-     {
-            path:'update/:id',
-            element:<Update></Update>
-          },
+   
 
 
       {
@@ -134,7 +131,11 @@ export const router = createBrowserRouter([
           {
             path:'all-orders',
             element:<AllOrders></AllOrders>
-          }
+          },
+            {
+            path:'update/:id',
+            element:<Update></Update>
+          },
          
           
         ],
