@@ -7,8 +7,9 @@ import SocialLogin from './SocialLogin/SocialLogin';
 import MyLottee from './MyLottee';
 
 const Login = () => {
-  const navigate = useNavigate(); // fixed typo (navigatge)
   const location = useLocation();
+  const navigate = useNavigate(); // fixed typo (navigatge)
+  
 
   const { signIn } = UseAuth();
 
@@ -18,7 +19,7 @@ const Login = () => {
     signIn(data.email, data.password)
       .then(res => {
         toast.success('Sign in successfully');
-        navigate(location?.state?.from || "/");
+        navigate(location?.state || "/");
       })
       .catch(error => {
         console.error(error);

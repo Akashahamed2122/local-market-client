@@ -201,8 +201,8 @@ export default function AddProductForm() {
                 <div className="relative">
                   <input
                     {...register("pricePerUnit", { required: true })}
-                    type="text"
-                    placeholder="e.g., ৳120/kg, ৳50/piece"
+                    type="number"
+                    placeholder="50"
                     className="w-full px-4 py-3 pl-10 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
                   />
                   <FiDollarSign className="absolute left-3 top-3.5 text-gray-400" />

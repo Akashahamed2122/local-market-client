@@ -9,8 +9,8 @@ const NavBar = () => {
 
   const linkStyle = ({ isActive }) =>
     isActive
-      ? 'text-white font-semibold border-b-2 border-white pb-1'
-      : 'text-white hover:text-yellow-200 transition pb-1';
+      ? 'text-green-600 lg:text-white font-semibold border-b-2 border-green-600 lg:border-white pb-1'
+      : 'text-gray-700 hover:text-green-500 lg:text-white lg:hover:text-yellow-200 transition pb-1';
 
   const links = (
     <>
@@ -35,13 +35,13 @@ const NavBar = () => {
 
   return (
     <>
-      <div className="navbar fixed top-0 left-0 right-0 z-50 bg-gradient-to-r from-green-400 via-green-500 to-green-600 shadow-md h-16">
+      <div className="navbar fixed top-0 left-0 right-0 z-50 bg-white lg:bg-gradient-to-r lg:from-green-400 lg:via-green-500 lg:to-green-600 shadow-md h-16">
         <div className="w-full max-w-7xl mx-auto flex justify-between items-center px-4 h-full">
           
           {/* Logo + Mobile menu */}
           <div className="navbar-start flex items-center">
             <div className="dropdown">
-              <div tabIndex={0} role="button" className="btn btn-ghost lg:hidden text-white">
+              <div tabIndex={0} role="button" className="btn btn-ghost lg:hidden text-green-600">
                 <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M4 6h16M4 12h8m-8 6h16" />
                 </svg>
@@ -50,9 +50,9 @@ const NavBar = () => {
                 {links}
               </ul>
             </div>
-            <div className='flex items-center '>
+            <div className='flex items-center'>
               <img className="w-20 ml-2" src={logo} alt="Logo" />
-              <span className='text-xl hidden md:block text-white ml-2'>LocalMarket</span>
+              <span className='text-xl hidden md:block text-green-600 lg:text-white ml-2'>LocalMarket</span>
             </div>
           </div>
 
@@ -76,10 +76,10 @@ const NavBar = () => {
               </>
             ) : (
               <>
-                <Link to="/signup" className="btn btn-sm bg-yellow-400 hover:bg-yellow-500 text-black">
+                <Link to="/signup" className="btn btn-sm bg-blue-400 hover:bg-blue-500 text-black">
                   Signup
                 </Link>
-                <Link to="/login" className="btn btn-sm bg-white text-green-600 hover:bg-green-100">
+                <Link to="/login" className="btn btn-sm bg-green-600 hover:bg-green-700 text-white">
                   Login
                 </Link>
               </>

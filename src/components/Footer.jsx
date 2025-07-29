@@ -1,4 +1,6 @@
 import { FaFacebook, FaTwitter, FaInstagram, FaLinkedin, FaMapMarkerAlt, FaPhone, FaEnvelope } from 'react-icons/fa';
+import logo from '../assets/LocalMarket.png';
+import { Link } from 'react-router';
 
 const Footer = () => {
   return (
@@ -10,7 +12,8 @@ const Footer = () => {
           <div className="space-y-4">
             <div className="flex items-center">
               <img 
-                src="/logo.png" 
+                src={logo}
+              
                 alt="KachaBazar Logo" 
                 className="h-10 w-10 mr-2"
               />
@@ -39,11 +42,11 @@ const Footer = () => {
           <div>
             <h3 className="text-xl font-semibold mb-4">Quick Links</h3>
             <ul className="space-y-2">
-              <li><a href="/" className="hover:text-green-300 transition-colors">Home</a></li>
-              <li><a href="/all-products" className="hover:text-green-300 transition-colors">All Products</a></li>
-              <li><a href="/about" className="hover:text-green-300 transition-colors">About Us</a></li>
-              <li><a href="/contact" className="hover:text-green-300 transition-colors">Contact</a></li>
-              <li><a href="/privacy" className="hover:text-green-300 transition-colors">Privacy Policy</a></li>
+              <li><Link href="/" className="hover:text-green-300 transition-colors">Home</Link></li>
+              <li><Link to={`allproduct`} className="hover:text-green-300 transition-colors">All Products</Link></li>
+              <li><Link to={`/about`} className="hover:text-green-300 transition-colors">About Us</Link></li>
+              <li><Link to={`/support`} className="hover:text-green-300 transition-colors">Support</Link></li>
+              <li><Link to={`/privacy`} className="hover:text-green-300 transition-colors">Privacy Policy</Link></li>
             </ul>
           </div>
 

@@ -1,6 +1,7 @@
 import React from 'react';
 import { motion } from 'framer-motion';
 import img1 from '../assets/banner.jpg';
+import { Link } from 'react-router';
 
 const Banner = () => {
   return (
@@ -24,9 +25,12 @@ const Banner = () => {
         <p className="text-lg md:text-xl font-light mb-6">
           Explore real-time prices, fresh produce, and trusted vendors — all in one place.
         </p>
+        <Link to={"/allproduct"} className="inline-block">
         <button className="px-6 py-3 bg-green-600 hover:bg-green-700 text-white font-semibold rounded-full shadow-lg transition-all duration-300">
           Explore Products
         </button>
+        </Link>
+        
       </motion.div>
     </div>
   );
